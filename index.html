@@ -3,7 +3,7 @@
 @media(min-width:671px){main{padding-top:23px}.intro{min-height:150px;padding-top:20px;padding-bottom:20px;margin-bottom:18px}.hero-graphic{height:115px}.setup{padding-top:19px;padding-bottom:17px}.label{margin-top:16px}.settings .label{margin-top:10px}.settings select{padding-top:9px;padding-bottom:9px}.toggle{margin:12px 0}.level{min-height:60px}.topicdesc{min-height:20px}.transcript{max-height:420px;min-height:240px}.practicehead{padding-top:17px;padding-bottom:17px}}
 [hidden]{display:none!important}.localSetup{margin:10px 0;border:1px solid #d2e7e2;background:#f1f9f6;padding:11px;border-radius:8px}.localSetup p{margin:0 0 8px;font-size:13px;color:#49685f;line-height:1.45}.localSetup .outline{width:100%;background:white}.settings .topicdesc{min-height:0;margin:7px 0;font-size:12px}.localSetup .outline:disabled{opacity:.55}</style></head>
 <body>
-<header><div class="brand"><div class="logo"><span></span><span></span><span></span><span></span><span></span></div><div>English Conversation Lab<small>Speaking practice</small></div></div><div class="version">V1.1 <span>·</span> Guided mode</div></header>
+<header><div class="brand"><div class="logo"><span></span><span></span><span></span><span></span><span></span></div><div>English Conversation Lab<small>Speaking practice</small></div></div><div class="version">V1.2 <span>·</span> Guided mode</div></header>
 <main>
 <section class="intro"><div><h1>Find your voice in English.</h1><p>Choose a level and a topic, then practice a real-world conversation at your own pace.</p></div><div class="hero-graphic" aria-hidden="true"><div class="bubble b1"><i></i><i></i><i></i><i></i><i></i></div><div class="bubble b2">“Hello!”</div></div></section>
 <div class="workspace">
@@ -12,9 +12,9 @@
 <label class="label">English level <small>CEFR</small></label><div class="levels" id="levels"></div>
 <label class="label" for="topic">Conversation topic</label><select id="topic"></select>
 <div id="topicDesc" class="topicdesc"></div>
-<div class="settings"><label class="label" for="mode">Speech recognition</label><select id="mode"><option value="local">On-device (offline after setup)</option><option value="online">Browser online service</option><option value="text">Text / system dictation</option></select><div class="localSetup" id="localSetup" hidden><p id="packStatus" role="status" aria-live="polite"></p><button type="button" class="outline" id="setupPack">Set up English language pack</button></div><p id="modeHelp" class="topicdesc"></p><label class="label" for="accent">Tutor accent</label><select id="accent"><option value="en-US">American English</option><option value="en-GB">British English</option></select><label class="label" for="speed">Speaking speed</label><select id="speed"><option value=".8">Slow</option><option value="1" selected>Normal</option><option value="1.15">Fast</option></select><label class="label" for="starter">Who speaks first?</label><select id="starter"><option value="tutor">Tutor</option><option value="learner">Me</option></select><label class="toggle"><input type="checkbox" id="auto"><span>Automatic listening after tutor speaks</span></label></div>
+<div class="settings"><label class="label" for="mode">Speech recognition</label><select id="mode"><option value="independent">Independent AI speech recognition</option><option value="local">On-device (offline after setup)</option><option value="online">Browser online service</option><option value="text">Text / system dictation</option></select><div class="localSetup" id="localSetup" hidden><p id="packStatus" role="status" aria-live="polite"></p><button type="button" class="outline" id="setupPack">Set up English language pack</button></div><div class="localSetup" id="modelSetup" hidden><p id="modelStatus" role="status" aria-live="polite">Load the English voice model first. Initial download is roughly 45 MB plus the runtime; browser caching may speed up later visits.</p><button type="button" class="outline" id="setupModel">Load English voice model</button></div><p id="modeHelp" class="topicdesc"></p><label class="label" for="accent">Tutor accent</label><select id="accent"><option value="en-US">American English</option><option value="en-GB">British English</option></select><label class="label" for="speed">Speaking speed</label><select id="speed"><option value=".8">Slow</option><option value="1" selected>Normal</option><option value="1.15">Fast</option></select><label class="label" for="starter">Who speaks first?</label><select id="starter"><option value="tutor">Tutor</option><option value="learner">Me</option></select><label class="toggle"><input type="checkbox" id="auto"><span>Automatic listening after tutor speaks</span></label></div>
 <button class="primary" id="start"><span class="play">▶</span> Start conversation</button>
-<p class="hint">Allow microphone access when prompted. On-device recognition needs a compatible browser and an installed language pack.</p>
+<p class="hint">Allow microphone access when prompted. The independent model uses your device for transcription after downloading the model. Online browser recognition is optional.</p>
 </aside>
 <section class="practice panel">
 <div class="practicehead"><div class="tutor"><div class="avatar"><span>EL</span></div><div><h2>English speaking partner</h2><div class="status"><span id="statusDot"></span><span id="status">Ready to practice</span></div></div></div><button class="iconbtn" id="sound" aria-label="Mute tutor audio" title="Mute tutor audio">🔊</button></div>
@@ -27,7 +27,7 @@
 </section>
 </div>
 <section class="review panel"><div class="sectiontitle"><div><h2>Practice review</h2><p>Review your activity and suggested corrections after each conversation.</p></div><button class="outline" id="export" disabled>Save transcript</button></div><div class="stats"><div><strong id="turns">0</strong><small>Your conversation turns</small></div><div><strong id="words">0</strong><small>Words practiced</small></div><div><strong id="duration">0m</strong><small>Session time</small></div></div><div id="feedback" class="feedback">Start a conversation to see simple grammar suggestions here. This version does not assess pronunciation or fluency.</div></section>
-<footer><span>English Conversation Lab · V1.1</span><span>Browser voice technology · No paid AI API required</span></footer>
+<footer><span>English Conversation Lab · V1.2</span><span>Browser voice technology · No paid AI API required</span></footer>
 </main>
 <script>'use strict';
 const $=id=>document.getElementById(id);
@@ -46,19 +46,161 @@ let level=0,active=false,muted=false,phase='idle',rec=null,seq=0,turns=0,words=0
 const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 const localSupport=!!Recognition&&typeof Recognition.available==='function'&&typeof Recognition.install==='function'&&'processLocally' in Recognition.prototype;
 let packReady=false,packBusy=false,packCheck=0;
+const independentSupport=!!(window.Worker&&window.MediaRecorder&&navigator.mediaDevices?.getUserMedia&&window.OfflineAudioContext&&window.AudioContext&&window.WebAssembly);
+let modelReady=false,modelBusy=false,modelWorker=null,modelURL=null,modelTimeout=null,inferTimeout=null,capture=null;
+const modelWorkerSource=`
+let recognizer=null;
+self.onmessage=async({data})=>{
+ try {
+  if(data.type==='load'){
+   const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
+   env.allowLocalModels=false;env.useBrowserCache=true;env.backends.onnx.wasm.numThreads=1;
+   recognizer=await pipeline('automatic-speech-recognition','onnx-community/whisper-tiny.en',{device:'wasm',dtype:'q8',progress_callback:p=>self.postMessage({type:'progress',file:p.file||'',status:p.status,progress:p.progress,loaded:p.loaded,total:p.total})});
+   self.postMessage({type:'ready'});
+  } else if(data.type==='transcribe'){
+   if(!recognizer)throw Error('Model is not loaded');
+   const result=await recognizer(data.audio,{return_timestamps:false,max_new_tokens:128});
+   self.postMessage({type:'transcript',token:data.token,text:result.text||''});
+  }
+ }catch(e){self.postMessage({type:'error',stage:data.type,token:data.token,message:String(e?.message||e)})}
+};
+`;
+function renderModel(){
+ const isIndependent=$('mode').value==='independent';
+ $('modelSetup').hidden=!isIndependent;
+ $('setupModel').disabled=active||modelBusy||modelReady||!independentSupport;
+ $('setupModel').textContent=modelReady?'Voice model ready':modelBusy?'Loading voice model…':'Load English voice model';
+}
+function modelFailure(message){
+ clearTimeout(modelTimeout);clearTimeout(inferTimeout);modelBusy=false;modelReady=false;
+ if(modelWorker){modelWorker.terminate();modelWorker=null}
+ if(modelURL){URL.revokeObjectURL(modelURL);modelURL=null}
+ $('modelStatus').textContent=message;renderMode();
+ if(active&&session?.mode==='independent'){stopRecognition();setPhase('ready');notice(message+' End the session to retry setup, or use text.',true)}
+}
+function loadIndependent(){
+ if(modelReady||modelBusy||!independentSupport||active)return;
+ modelBusy=true;$('modelStatus').textContent='Connecting to model files. Downloads may take several minutes.';renderMode();
+ try {
+  modelURL=URL.createObjectURL(new Blob([modelWorkerSource],{type:'text/javascript'}));
+  const w=modelWorker=new Worker(modelURL,{type:'module'});
+  modelTimeout=setTimeout(()=>modelFailure('The voice model download timed out. Check your internet connection and try again.'),600000);
+  w.onerror=e=>{if(modelWorker===w)modelFailure('The voice model could not start. Check that your browser can access the model host and CDN. '+(e.message||''))};
+  w.onmessage=({data:d})=>{
+   if(modelWorker!==w)return;
+   if(d.type==='progress'&&modelBusy){
+    const file=d.file?d.file.split('/').pop():'voice files';
+    if(d.status==='progress'&&typeof d.progress==='number')$('modelStatus').textContent='Downloading '+file+' · '+Math.floor(d.progress)+'%';
+    else if(d.status==='initiate')$('modelStatus').textContent='Preparing '+file+'…';
+    else if(d.status==='done')$('modelStatus').textContent='Downloaded '+file+'. Preparing model…';
+   }else if(d.type==='ready'){
+    clearTimeout(modelTimeout);modelBusy=false;modelReady=true;$('modelStatus').textContent='Voice model ready. Record a short answer using the microphone.';renderMode();
+   }else if(d.type==='transcript'){
+    if(!active||d.token!==listenToken||phase!=='processing')return;
+    clearTimeout(inferTimeout);$('interim').textContent='';
+    const text=String(d.text||'').trim().replace(/\[(?:BLANK_AUDIO|MUSIC|SILENCE)\]/gi,'').trim();
+    setPhase('ready');
+    if(text)respond(text);else notice('No clear words were recognized. Try speaking again.',true);
+   }else if(d.type==='error'){
+    if(d.stage==='load')modelFailure('Voice model download or initialization failed: '+d.message.slice(0,180));
+    else if(active&&d.token===listenToken){clearTimeout(inferTimeout);$('interim').textContent='';setPhase('ready');notice('Local transcription failed. Try a shorter answer or use the text box. '+d.message.slice(0,120),true)}
+   }
+  };
+  w.postMessage({type:'load'});
+ }catch(e){modelFailure('Could not start the voice model: '+String(e.message||e))}
+}
+function releaseCapture(c){
+ if(!c)return;
+ if(c.timer)clearTimeout(c.timer);
+ if(c.raf)cancelAnimationFrame(c.raf);
+ try{c.stream?.getTracks().forEach(t=>t.stop())}catch{}
+ if(c.ctx){try{c.ctx.close().catch(()=>{})}catch{}}
+}
+function cancelIndependent(){
+ clearTimeout(inferTimeout);
+ const c=capture;capture=null;
+ if(c){c.cancelled=true;if(c.recorder?.state==='recording'){try{c.recorder.stop()}catch{}}releaseCapture(c)}
+}
+async function processIndependent(c){
+ releaseCapture(c);if(capture===c)capture=null;
+ if(c.cancelled||!active||c.token!==listenToken)return;
+ setPhase('processing');$('interim').textContent='Transcribing your answer on this device…';
+ try{
+  const blob=new Blob(c.parts,{type:c.mime||'audio/webm'});
+  if(!blob.size)throw Error('No audio was recorded.');
+  const decoder=new OfflineAudioContext(1,1,16000);
+  const audio=await decoder.decodeAudioData(await blob.arrayBuffer());
+  if(!active||c.token!==listenToken)return;
+  const mono=new Float32Array(audio.length);
+  for(let ch=0;ch<audio.numberOfChannels;ch++){const a=audio.getChannelData(ch);for(let i=0;i<a.length;i++)mono[i]+=a[i]/audio.numberOfChannels}
+  let energy=0;for(let i=0;i<mono.length;i++)energy+=mono[i]*mono[i];
+  if(mono.length<4800||Math.sqrt(energy/Math.max(1,mono.length))<0.004){$('interim').textContent='';setPhase('ready');notice('No clear speech detected. Tap the microphone and try again.',true);return}
+  if(!modelWorker||!modelReady)throw Error('The voice model is not ready.');
+  const token=c.token;
+  inferTimeout=setTimeout(()=>{if(active&&token===listenToken){modelFailure('Local transcription timed out. A shorter speaking turn or a faster device may help.')}},120000);
+  modelWorker.postMessage({type:'transcribe',token,audio:mono},[mono.buffer]);
+ }catch(e){if(active&&c.token===listenToken){$('interim').textContent='';setPhase('ready');notice('Audio could not be processed: '+String(e.message||e),true)}}
+}
+function finishIndependent(){
+ const c=capture;if(!c||!c.recorder)return;
+ if(c.recorder.state==='recording'){setPhase('processing');$('interim').textContent='Finishing recording…';try{c.recorder.stop()}catch(e){cancelIndependent();setPhase('ready');notice('Could not finish recording. Try again.',true)}}
+}
+async function listenIndependent(){
+ if(!active||!modelReady||!independentSupport||phase!=='ready')return;
+ stopRecognition();const token=listenToken;
+ setPhase('connecting');notice('Requesting the microphone…');$('interim').textContent='';
+ const c={token,parts:[],started:0,heard:false,lastVoice:0,cancelled:false};capture=c;
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  c.stream=stream;
+  if(!active||token!==listenToken||c.cancelled){releaseCapture(c);return}
+  const types=['audio/webm;codecs=opus','audio/webm','audio/mp4'];
+  c.mime=types.find(type=>MediaRecorder.isTypeSupported(type))||'';
+  c.recorder=new MediaRecorder(stream,c.mime?{mimeType:c.mime}:undefined);
+  c.mime=c.recorder.mimeType;
+  c.recorder.ondataavailable=e=>{if(e.data.size)c.parts.push(e.data)};
+  c.recorder.onstop=()=>processIndependent(c);
+  c.recorder.onerror=()=>{if(token===listenToken){cancelIndependent();setPhase('ready');notice('Microphone recording failed. Try again.',true)}};
+  c.recorder.start();c.started=performance.now();c.lastVoice=c.started;
+  setPhase('listening');notice('Speak now. Tap the microphone to finish, or pause after your answer. Maximum turn: 25 seconds.');
+  c.timer=setTimeout(()=>{if(capture===c)finishIndependent()},25000);
+  try {
+   c.ctx=new AudioContext();await c.ctx.resume();
+   if(capture!==c||c.recorder.state!=='recording')return;
+   const source=c.ctx.createMediaStreamSource(stream),analyser=c.ctx.createAnalyser();analyser.fftSize=1024;source.connect(analyser);
+   const samples=new Float32Array(analyser.fftSize);
+   function frame(){
+    if(capture!==c||c.recorder.state!=='recording'||token!==listenToken)return;
+    analyser.getFloatTimeDomainData(samples);let e=0;for(const x of samples)e+=x*x;
+    const now=performance.now(),rms=Math.sqrt(e/samples.length);
+    if(rms>0.014){c.heard=true;c.lastVoice=now}
+    $('interim').textContent=c.heard?'Recording… speak naturally, then pause or tap to finish.':'Listening for your voice…';
+    if(c.heard&&now-c.lastVoice>1700&&now-c.started>1900){finishIndependent();return}
+    c.raf=requestAnimationFrame(frame);
+   }
+   c.raf=requestAnimationFrame(frame);
+  }catch{}
+ }catch(e){
+  releaseCapture(c);if(capture===c)capture=null;if(!active||token!==listenToken)return;
+  setPhase('ready');notice(e.name==='NotAllowedError'?'Microphone permission denied. Allow microphone access for this GitHub Pages website.':e.name==='NotFoundError'?'No microphone was detected. Connect or enable your microphone.':'Could not record audio: '+String(e.message||e),true);
+ }
+}
+
 $('mode').querySelector('option[value="local"]').disabled=!localSupport;
 $('mode').querySelector('option[value="online"]').disabled=!Recognition;
-$('mode').value=localSupport?'local':Recognition?'online':'text';
-function voiceUsable(){return !!Recognition&&session?.mode!=='text'&&(session?.mode!=='local'||packReady)}
+$('mode').querySelector('option[value="independent"]').disabled=!independentSupport;
+$('mode').value=independentSupport?'independent':localSupport?'local':Recognition?'online':'text';
+$('setupModel').onclick=loadIndependent;
+function voiceUsable(){return session?.mode==='independent'?independentSupport&&modelReady:!!Recognition&&session?.mode!=='text'&&(session?.mode!=='local'||packReady)}
 function renderMode(){
- const local=$('mode').value==='local'; $('localSetup').hidden=!local;
- $('modeHelp').textContent=local?'Recognition runs on your device once the English language pack is ready.':$('mode').value==='online'?'Audio may be processed by your browser provider’s online service. If it fails, try on-device mode if supported.':'Type your answer or use your operating system’s dictation feature, then press Send.';
- if(!localSupport&&$('mode').value!=='local')$('modeHelp').textContent+=' On-device recognition is not available in this browser.';
+ const local=$('mode').value==='local'; $('localSetup').hidden=!local; renderModel();
+ $('modeHelp').textContent=$('mode').value==='independent'?'Uses an English Whisper model on this device. No browser speech service or API key is required.':local?'Recognition runs on your device once the English language pack is ready.':$('mode').value==='online'?'Audio may be processed by your browser provider’s online service. If it fails, try on-device mode if supported.':'Type your answer or use your operating system’s dictation feature, then press Send.';
+ if(!localSupport&&$('mode').value!=='local'&&$('mode').value!=='independent')$('modeHelp').textContent+=' On-device recognition is not available in this browser.';
  $('setupPack').disabled=active||packBusy||!localSupport;
  $('setupPack').textContent=packReady?'Language pack ready':packBusy?'Checking / downloading…':'Set up English language pack';
- $('start').disabled=active||packBusy;
- $('accent').disabled=active||packBusy;
- $('mode').disabled=active||packBusy;
+ $('start').disabled=active||packBusy||($('mode').value==='independent'&&!modelReady);
+ $('accent').disabled=active||packBusy||modelBusy;
+ $('mode').disabled=active||packBusy||modelBusy;
 }
 async function checkPack(install=false){
  const token=++packCheck;packReady=false;packBusy=false;renderMode();
@@ -90,11 +232,11 @@ function renderLevels(){ $('levels').innerHTML='';levels.forEach((l,i)=>{let b=d
 Object.keys(topics).forEach(t=>{let o=document.createElement('option');o.value=t;o.textContent=t;$('topic').append(o)});
 function previewMeta(){if(active)return;$('topicDesc').textContent=topics[$('topic').value].desc;if(history.length)return;$('sessionTopic').textContent=$('topic').value;$('sessionLevel').textContent=levels[level].join(' · ')}
 $('topic').onchange=previewMeta;renderLevels();previewMeta();
-function setPhase(p,detail){phase=p;const labels={idle:'Ready to practice',ready:'Your turn',speaking:'Tutor speaking…',listening:'Listening…',ended:'Session ended'};$('status').textContent=detail||labels[p];$('statusDot').classList.toggle('live',active);$('mic').classList.toggle('listening',p==='listening');$('mic').setAttribute('aria-label',p==='listening'?'Stop listening':'Start listening');$('miclabel').textContent=!active?'Start a session first':!voiceUsable()?'Voice input unavailable':p==='listening'?'Tap to finish':p==='speaking'?'Tutor speaking':'Tap to speak';$('mic').disabled=!active||!voiceUsable()||p==='speaking';$('repeat').disabled=!active||!lastTutor||p==='listening';$('typed').disabled=!active||p==='listening'||p==='speaking';$('send').disabled=$('typed').disabled;$('end').disabled=!active}
+function setPhase(p,detail){phase=p;const labels={idle:'Ready to practice',ready:'Your turn',speaking:'Tutor speaking…',listening:'Listening…',connecting:'Opening microphone…',processing:'Transcribing…',ended:'Session ended'};$('status').textContent=detail||labels[p];$('statusDot').classList.toggle('live',active);$('mic').classList.toggle('listening',p==='listening');$('mic').setAttribute('aria-label',p==='listening'?'Stop listening':'Start listening');$('miclabel').textContent=!active?'Start a session first':!voiceUsable()?'Voice input unavailable':p==='listening'?'Tap to finish':p==='speaking'?'Tutor speaking':p==='connecting'?'Opening microphone':p==='processing'?'Transcribing…':'Tap to speak';$('mic').disabled=!active||!voiceUsable()||['speaking','connecting','processing'].includes(p);$('repeat').disabled=!active||!lastTutor||['listening','connecting','processing'].includes(p);$('typed').disabled=!active||['listening','speaking','connecting','processing'].includes(p);$('send').disabled=$('typed').disabled;$('end').disabled=!active}
 function addMessage(who,body){history.push({who,body});const empty=$('transcript').querySelector('.empty');if(empty)empty.remove();const el=document.createElement('div');el.className='message'+(who==='You'?' me':'');const name=document.createElement('div');name.className='speaker';name.textContent=who;const text=document.createElement('div');text.className='msgbody';text.textContent=body;el.append(name,text);$('transcript').append(el);$('transcript').scrollTop=$('transcript').scrollHeight;updateStats()}
 function lockSetup(lock){['topic','accent','speed','starter'].forEach(id=>$(id).disabled=lock);renderLevels();renderMode()}
 function stopVoice(){voiceToken++;if(synthesis)window.speechSynthesis.cancel()}
-function stopRecognition(){listenToken++;if(rec){try{rec.abort()}catch{}rec=null}$('interim').textContent=''}
+function stopRecognition(){listenToken++;cancelIndependent();if(rec){try{rec.abort()}catch{}rec=null}$('interim').textContent=''}
 function speak(text,autolisten=true){
  if(!active)return;stopRecognition();stopVoice();const token=voiceToken;
  if(muted||!synthesis){setPhase('ready');return}
@@ -105,16 +247,16 @@ function speak(text,autolisten=true){
 }
 function tutorReply(text){lastTutor=text;addMessage('Tutor',text);speak(text)}
 function promptAt(i){const t=topics[session.topic],list=session.level<2?t.basic:t.deep;let text=list[i%list.length];if(session.topic!=='Pronunciation practice'&&i%2===1){if(session.level===1)text+=' Try a complete sentence.';if(session.level===3)text+=' Explain your answer with an example.';if(session.level===4)text+=' Support your answer with reasons and examples.';if(session.level===5)text+=' Consider an alternative perspective and explain your reasoning.';}return text}
-function start(){if(active)return;seq++;stopVoice();stopRecognition();history=[];suggestions=[];turns=words=elapsed=0;lastTutor='';question=0;session={topic:$('topic').value,level,accent:$('accent').value,rate:Number($('speed').value),mode:$('mode').value};active=true;started=Date.now();$('transcript').innerHTML='';$('typed').value='';$('feedback').textContent='Simple grammar suggestions will appear here if a supported pattern is found.';notice(session.mode==='local'&&!packReady?'English language pack is not ready. End the session and use the setup button, or type your response.':session.mode==='text'?'Use the response box to type or use your operating system’s dictation feature.':noticeDefault,session.mode==='local'&&!packReady);lockSetup(true);setPhase('ready');updateStats();timer=setInterval(updateStats,1000);if($('starter').value==='tutor'){tutorReply(promptAt(question++))}else{const info=document.createElement('div');info.className='empty';info.textContent='Your turn! Start speaking or type an introduction.';$('transcript').append(info);if(voiceUsable())$('mic').focus();else $('typed').focus()}if(innerWidth<671)$('status').scrollIntoView({behavior:'smooth',block:'start'})}
+function start(){if(active||($('mode').value==='independent'&&!modelReady))return;seq++;stopVoice();stopRecognition();history=[];suggestions=[];turns=words=elapsed=0;lastTutor='';question=0;session={topic:$('topic').value,level,accent:$('accent').value,rate:Number($('speed').value),mode:$('mode').value};active=true;started=Date.now();$('transcript').innerHTML='';$('typed').value='';$('feedback').textContent='Simple grammar suggestions will appear here if a supported pattern is found.';notice(session.mode==='local'&&!packReady?'English language pack is not ready. End the session and use the setup button, or type your response.':session.mode==='text'?'Use the response box to type or use your operating system’s dictation feature.':noticeDefault,session.mode==='local'&&!packReady);lockSetup(true);setPhase('ready');updateStats();timer=setInterval(updateStats,1000);if($('starter').value==='tutor'){tutorReply(promptAt(question++))}else{const info=document.createElement('div');info.className='empty';info.textContent='Your turn! Start speaking or type an introduction.';$('transcript').append(info);if(voiceUsable())$('mic').focus();else $('typed').focus()}if(innerWidth<671)$('status').scrollIntoView({behavior:'smooth',block:'start'})}
 const patterns=[[/\bi am agree\b/i,'I agree','Use “agree” as a verb without “am”.'],[/\b(he|she) (go|like|want|work|live|have)\b/i,null,'For he/she/it in the simple present, use the third-person form.'],[/\bI (go|eat|see|buy|come)\b.*\byesterday\b/i,null,'When describing yesterday, use the simple past (went, ate, saw, bought, came).'],[/\bI have (\d+) years old\b/i,null,'Use “I am … years old” to describe age.'],[/\bmore better\b/i,'better','“Better” is already comparative.'],[/\bpeople is\b/i,'people are','“People” normally takes the plural verb “are”.'],[/\bI did not went\b/i,'I did not go','After “did not”, use the base verb.'],[/\bI am interesting in\b/i,'I am interested in','Use “interested” to describe your own interest.']];
 function check(text){for(const [re,replacement,tip] of patterns){const m=text.match(re);if(m){const item={original:m[0],tip,replacement};if(!suggestions.some(x=>x.original.toLowerCase()===item.original.toLowerCase())) suggestions.push(item)}}renderFeedback()}
 function renderFeedback(){const box=$('feedback');box.innerHTML='';if(!suggestions.length){box.textContent=turns?'No supported grammar patterns were flagged. This does not mean every sentence is correct. V1 cannot assess pronunciation or fluency.':'Simple grammar suggestions will appear here if a supported pattern is found.';return}for(const item of suggestions){const p=document.createElement('p');const strong=document.createElement('strong');strong.textContent='“'+item.original+'”'+(item.replacement?' → “'+item.replacement+'”':'');p.append(strong,document.createTextNode(' — '+item.tip));box.append(p)}}
 function respond(text){text=text.trim();if(!active||!text)return;stopRecognition();stopVoice();turns++;words+=(text.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu)||[]).length;addMessage('You',text);check(text);const lower=text.toLowerCase();let prefix='';if(session.topic==='Pronunciation practice'){prefix='Thanks for practicing. ';}else if(/\b(repeat|say that again|pardon)\b/i.test(text)&&lastTutor){tutorReply(lastTutor);return}else if(/\b(how are you)\b/i.test(text)){prefix='I am ready to practice with you! ';}else if(/\b(i don.t know|not sure|can.t answer)\b/i.test(text)){prefix='That is okay. Let us try another question. ';}else if(/\b(thank you|thanks)\b/i.test(text)){prefix='You are welcome. ';}else if(question>0){prefix=['Thank you for sharing. ','Let us keep practicing. ','Thanks for your answer. ','Here is another question. '][(turns-1)%4]}tutorReply(prefix+promptAt(question++))}
-function listen(){if(!active||!voiceUsable()||phase==='listening'||phase==='speaking')return;stopRecognition();const token=listenToken;let finalText='',interimText='',failed=false;try{const r=new Recognition();rec=r;r.lang=session.accent;if(localSupport)r.processLocally=session.mode==='local';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;r.onstart=()=>{if(token===listenToken){setPhase('listening');notice()}};r.onresult=e=>{if(token!==listenToken)return;finalText='';interimText='';for(let i=0;i<e.results.length;i++){if(e.results[i].isFinal)finalText+=e.results[i][0].transcript+' ';else interimText+=e.results[i][0].transcript+' '}$('interim').textContent=(finalText+interimText).trim()};r.onerror=e=>{if(token!==listenToken)return;failed=true;const messages={'not-allowed':'Microphone permission was denied. Allow microphone access in your browser or type your response.','no-speech':'No speech detected. Tap the microphone and try again.','audio-capture':'No microphone was detected. Connect a microphone or type your response.','network':'The speech service could not connect. End the session and try On-device recognition with its language pack, or choose Text / system dictation.','service-not-allowed':'Speech service is unavailable. End the session and check the selected recognition mode and language pack.','language-not-supported':'The selected recognition language is unavailable. End the session and try American English.'};notice(messages[e.error]||'Voice recognition stopped. Try again or type your response.',true);setPhase('ready')};r.onend=()=>{if(token!==listenToken||!active)return;rec=null;$('interim').textContent='';setPhase('ready');if(!failed&&finalText.trim())respond(finalText);else if(!failed)notice('No completed speech was recognized. Try again or type your response.',true)};setPhase('listening');r.start()}catch{notice('Could not start microphone recognition. You can type instead.',true);setPhase('ready')}}
+function listen(){if(session?.mode==='independent'){listenIndependent();return}if(!active||!voiceUsable()||phase==='listening'||phase==='speaking')return;stopRecognition();const token=listenToken;let finalText='',interimText='',failed=false;try{const r=new Recognition();rec=r;r.lang=session.accent;if(localSupport)r.processLocally=session.mode==='local';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;r.onstart=()=>{if(token===listenToken){setPhase('listening');notice()}};r.onresult=e=>{if(token!==listenToken)return;finalText='';interimText='';for(let i=0;i<e.results.length;i++){if(e.results[i].isFinal)finalText+=e.results[i][0].transcript+' ';else interimText+=e.results[i][0].transcript+' '}$('interim').textContent=(finalText+interimText).trim()};r.onerror=e=>{if(token!==listenToken)return;failed=true;const messages={'not-allowed':'Microphone permission was denied. Allow microphone access in your browser or type your response.','no-speech':'No speech detected. Tap the microphone and try again.','audio-capture':'No microphone was detected. Connect a microphone or type your response.','network':'The speech service could not connect. End the session and try On-device recognition with its language pack, or choose Text / system dictation.','service-not-allowed':'Speech service is unavailable. End the session and check the selected recognition mode and language pack.','language-not-supported':'The selected recognition language is unavailable. End the session and try American English.'};notice(messages[e.error]||'Voice recognition stopped. Try again or type your response.',true);setPhase('ready')};r.onend=()=>{if(token!==listenToken||!active)return;rec=null;$('interim').textContent='';setPhase('ready');if(!failed&&finalText.trim())respond(finalText);else if(!failed)notice('No completed speech was recognized. Try again or type your response.',true)};setPhase('listening');r.start()}catch{notice('Could not start microphone recognition. You can type instead.',true);setPhase('ready')}}
 function end(){if(!active)return;updateStats();active=false;clearInterval(timer);stopVoice();stopRecognition();lockSetup(false);setPhase('ended');notice('Session complete. Review your practice below or save your transcript.');renderFeedback();updateStats()}
-$('start').onclick=start;$('end').onclick=end;$('mic').onclick=()=>{if(phase==='listening'&&rec){try{rec.stop();$('miclabel').textContent='Finishing…'}catch{stopRecognition();setPhase('ready')}}else listen()};$('repeat').onclick=()=>{if(lastTutor)speak(lastTutor,false)};$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'🔇':'🔊';$('sound').setAttribute('aria-label',muted?'Unmute tutor audio':'Mute tutor audio');$('sound').title=muted?'Unmute tutor audio':'Mute tutor audio';if(muted&&phase==='speaking'){stopVoice();setPhase('ready')}};
+$('start').onclick=start;$('end').onclick=end;$('mic').onclick=()=>{if(phase==='listening'&&session?.mode==='independent'){finishIndependent();return}if(phase==='listening'&&rec){try{rec.stop();$('miclabel').textContent='Finishing…'}catch{stopRecognition();setPhase('ready')}}else listen()};$('repeat').onclick=()=>{if(lastTutor)speak(lastTutor,false)};$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'🔇':'🔊';$('sound').setAttribute('aria-label',muted?'Unmute tutor audio':'Mute tutor audio');$('sound').title=muted?'Unmute tutor audio':'Mute tutor audio';if(muted&&phase==='speaking'){stopVoice();setPhase('ready')}};
 $('typeForm').onsubmit=e=>{e.preventDefault();const value=$('typed').value.trim();if(value&&active){$('typed').value='';respond(value)}};
-$('export').onclick=()=>{const text=['English Conversation Lab — V1.1',new Date().toLocaleString(),session.topic+' | '+levels[session.level].join(' · '),'Turns: '+turns+' | Words: '+words+' | Duration: '+formatTime(elapsed),'',...history.map(m=>m.who+': '+m.body),'','Grammar suggestions:',...suggestions.map(s=>s.original+' — '+s.tip),'','Guided practice only; no pronunciation or fluency assessment.'].join('\n');const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='English-Conversation-Lab-session.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('export').onclick=()=>{const text=['English Conversation Lab — V1.2',new Date().toLocaleString(),session.topic+' | '+levels[session.level].join(' · '),'Turns: '+turns+' | Words: '+words+' | Duration: '+formatTime(elapsed),'',...history.map(m=>m.who+': '+m.body),'','Grammar suggestions:',...suggestions.map(s=>s.original+' — '+s.tip),'','Guided practice only; no pronunciation or fluency assessment.'].join('\n');const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='English-Conversation-Lab-session.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 window.addEventListener('pagehide',()=>{stopVoice();stopRecognition()});
-if(!Recognition)notice('Speech recognition is unavailable in this browser. Use text or system dictation.',true);else if(!synthesis)notice('Speech synthesis is unavailable in this browser. Tutor responses will appear as text.',true);checkPack();
+if(!Recognition&&!independentSupport)notice('Speech recognition is unavailable in this browser. Use text or system dictation.',true);else if(!synthesis)notice('Speech synthesis is unavailable in this browser. Tutor responses will appear as text.',true);checkPack();
 </script></body></html>
